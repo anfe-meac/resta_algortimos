@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resta Interactiva - Algoritmo Paso a Paso</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&family=Nunito:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #f8f8ff; /* Fondo ligeramente lavanda */
+            color: #2c3e50;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+        }
+
+        h1 {
+            color: #312e81; /* Índigo oscuro */
+            margin-bottom: 20px;
+            font-family: 'Comic Neue', cursive;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        .setup-area {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+            align-items: center;
+            background: white;
+            padding: 20px 30px;
+            border-radius: 16px;
+            box-shadow: 0 8px 16px rgba(49, 46, 129, 0.08);
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 600px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .input-group label {
+            font-weight: bold;
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .setup-area input {
+            padding: 10px;
+            font-size: 20px;
+            border: 2px solid #cbd5e1;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: bold;
+            color: #1e293b;
+            width: 130px;
+            transition: all 0.2s ease;
+        }
+
+        .setup-area input:focus {
+            border-color: #6366f1;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+
+        .setup-area button {
+            padding: 12px 25px;
+            font-size: 16px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            background-color: #4f46e5;
+            color: white;
+            font-weight: bold;
+            transition: all 0.2s;
+            box-shadow: 0 4px 6px rgba(79, 70, 229, 0.3);
+            margin-top: 18px; 
+        }
+
+        .setup-area button:hover {
+            background-color: #4338ca;
+            transform: translateY(-1px);
+        }
+
+        .error-message {
+            width: 100%;
+            text-align: center;
+            color: #b91c1c;
+            font-weight: bold;
+            background-color: #fef2f2;
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .app-container {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 12px 24px rgba(0,0,0,0.08);
+            max-width: 500px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .po-text {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 25px;
+            text-align: center;
+            color: #4338ca;
+            font-family: 'Comic Neue', cursive;
+        }
+
+        .math-board {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(5, 65px);
+            grid-template-rows: repeat(5, 65px); /* 5 filas: Header, Borrows, Minuendo, Sustraendo, Resultado */
+            position: relative;
+        }
+
+        /* Línea de la resta */
+        .grid::after {
+            content: '';
+            position: absolute;
+            bottom: 65px;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background-color: #1e293b;
+            z-index: 10;
+        }
+
+        .cell {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 26px;
+            font-weight: bold;
+            border: 1px dashed #e2e8f0;
+            position: relative;
+            background-color: #fff;
+        }
+
+        /* Encabezados de posición */
+        .header-um { background-color: #e0e7ff; color: #3730a3; }
+        .header-c { background-color: #ffedd5; color: #9a3412; }
+        .header-d { background-color: #fef9c3; color: #854d0e; }
+        .header-u { background-color: #dcfce7; color: #166534; }
+
+        .cell input {
+            text-align: center;
+            border: 2px solid transparent;
+            border-radius: 6px;
+            font-weight: bold;
+            background-color: #f8fafc;
+            outline: none;
+            transition: all 0.2s ease;
+            width: 80%;
+            height: 70%;
+            font-size: 26px;
+            color: #1e293b;
+        }
+
+        /* Fila de Préstamos (Borrows) */
+        .borrow-cell {
+            background-color: #fcfcfd;
+            border-bottom: 2px solid transparent;
+        }
+        .borrow-cell input {
+            font-size: 20px; /* Un poco más pequeño para indicar que es anotación */
+            background-color: #fff;
+            border: 1px dashed #cbd5e1;
+            color: #ea580c; /* Naranja para los préstamos */
+        }
+        .borrow-cell input:disabled {
+            background-color: transparent;
+            border-color: transparent;
+        }
+
+        .cell input:focus {
+            background-color: #fff !important;
+            border-color: #4f46e5 !important;
+        }
+
+        .cell input.correct {
+            color: #16a34a !important;
+            border-color: #22c55e !important;
+            background-color: #f0fdf4 !important;
+        }
+
+        .cell input.incorrect {
+            color: #dc2626 !important;
+            border-color: #ef4444 !important;
+            background-color: #fef2f2 !important;
+        }
+
+        /* Estilo para tachar los números originales cuando se presta */
+        .crossed-out {
+            position: relative;
+            color: #94a3b8; /* Gris tenue */
+        }
+        .crossed-out::after {
+            content: '';
+            position: absolute;
+            width: 80%;
+            height: 3px;
+            background-color: #ef4444; /* Línea roja */
+            top: 50%;
+            left: 10%;
+            transform: translateY(-50%) rotate(-15deg);
+        }
+
+        .operator { font-size: 32px; color: #ef4444; font-family: 'Comic Neue'; }
+
+        .step-explanation {
+            font-size: 16px;
+            font-weight: bold;
+            color: #334155;
+            background: #f1f5f9;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            white-space: pre-line;
+            min-height: 50px;
+            border-left: 4px solid #4f46e5;
+        }
+
+        .controls button {
+            width: 100%;
+            padding: 12px;
+            font-size: 18px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            background-color: #4f46e5;
+            color: white;
+            font-weight: bold;
+            transition: background 0.2s;
+            box-shadow: 0 4px 6px rgba(79, 70, 229, 0.2);
+        }
+        
+        .controls button:hover { background-color: #4338ca; }
+
+        .highlight-col { background-color: #eef2ff !important; border: 1px solid #c7d2fe; }
+        .highlight-borrow { background-color: #fff7ed !important; border: 1px solid #fed7aa; }
+
+        /* Remover bordes innecesarios en la UI */
+        .grid .cell:nth-child(5n+1) { border-left: none; }
+        .grid .cell:nth-child(-n+5) { border-top: none; }
+    </style>
+</head>
+<body>
+
+    <h1>Práctica Guiada de la Resta</h1>
+    
+    <div class="setup-area">
+        <div class="input-group">
+            <label>Minuendo</label>
+            <input type="number" id="val-s1" value="5002" min="0" max="9999">
+        </div>
+        <span style="font-weight: bold; font-size: 32px; margin-top: 15px; color: #ef4444;">-</span>
+        <div class="input-group">
+            <label>Sustraendo</label>
+            <input type="number" id="val-s2" value="1984" min="0" max="9999">
+        </div>
+        <button onclick="iniciarResta()">Comenzar Resta</button>
+        <div id="error-msg" class="error-message"></div>
+    </div>
+
+    <div class="app-container" id="app-container" style="display: none;">
+        <div id="po-text" class="po-text">5,002 - 1,984</div>
+
+        <div class="math-board">
+            <div class="grid" id="math-grid">
+                <!-- Fila 1: Encabezados -->
+                <div class="cell empty"></div>
+                <div class="cell header-um">UM</div>
+                <div class="cell header-c">C</div>
+                <div class="cell header-d">D</div>
+                <div class="cell header-u">U</div>
+
+                <!-- Fila 2: Entradas de Préstamo (Anotaciones) -->
+                <div class="cell empty"></div>
+                <div class="cell borrow-cell" id="b-um-cell"><input type="text" id="b-um" maxlength="2" disabled></div>
+                <div class="cell borrow-cell" id="b-c-cell"><input type="text" id="b-c" maxlength="2" disabled></div>
+                <div class="cell borrow-cell" id="b-d-cell"><input type="text" id="b-d" maxlength="2" disabled></div>
+                <div class="cell borrow-cell" id="b-u-cell"><input type="text" id="b-u" maxlength="2" disabled></div>
+
+                <!-- Fila 3: Minuendo -->
+                <div class="cell empty"></div>
+                <div class="cell" id="m-um"></div>
+                <div class="cell" id="m-c"></div>
+                <div class="cell" id="m-d"></div>
+                <div class="cell" id="m-u"></div>
+
+                <!-- Fila 4: Sustraendo -->
+                <div class="cell operator">-</div>
+                <div class="cell" id="s-um"></div>
+                <div class="cell" id="s-c"></div>
+                <div class="cell" id="s-d"></div>
+                <div class="cell" id="s-u"></div>
+
+                <!-- Fila 5: Resultados -->
+                <div class="cell empty"></div>
+                <div class="cell result-cell" id="r-um-cell"><input type="text" id="r-um" maxlength="1" disabled></div>
+                <div class="cell result-cell" id="r-c-cell"><input type="text" id="r-c" maxlength="1" disabled></div>
+                <div class="cell result-cell" id="r-d-cell"><input type="text" id="r-d" maxlength="1" disabled></div>
+                <div class="cell result-cell" id="r-u-cell"><input type="text" id="r-u" maxlength="1" disabled></div>
+            </div>
+        </div>
+
+        <div class="feedback-area">
+            <div id="step-explanation" class="step-explanation"></div>
+            <div class="controls">
+                <button id="btn-check" onclick="checkCurrentStep()">Verificar Paso</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Variables de estado
+        let originalM = [0, 0, 0, 0]; // [UM, C, D, U]
+        let originalS = [0, 0, 0, 0];
+        let currentM = [0, 0, 0, 0];  // Estado actual de la fila superior tras préstamos
+        let currentStepIndex = 3;     // 3=U, 2=D, 1=C, 0=UM
+        let startIndex = 0;           // Dónde empezar (ignorar ceros a la izquierda)
+        let phase = 'BORROW_CHECK';   // Fases: 'BORROW_CHECK' o 'SUBTRACT'
+        let requiredBorrows = {};     // Objeto para validar préstamos esperados {indice: valor}
+
+        const cols = ['UM', 'C', 'D', 'U'];
+        const colNames = ['Unidades de Millar', 'Centenas', 'Decenas', 'Unidades'];
+
+        function iniciarResta() {
+            const errorBox = document.getElementById('error-msg');
+            const strS1 = document.getElementById('val-s1').value.trim();
+            const strS2 = document.getElementById('val-s2').value.trim();
+
+            if (strS1 === '' || strS2 === '') {
+                showError("Por favor, rellena ambos números.");
+                return;
+            }
+
+            const valM = parseInt(strS1);
+            const valS = parseInt(strS2);
+
+            if (isNaN(valM) || isNaN(valS) || valM < 0 || valM > 9999 || valS < 0 || valS > 9999) {
+                showError("Los números deben estar entre 0 y 9999.");
+                return;
+            }
+
+            if (valM < valS) {
+                showError("El Minuendo (arriba) debe ser mayor o igual al Sustraendo (abajo).");
+                return;
+            }
+
+            errorBox.style.display = 'none';
+            document.getElementById('app-container').style.display = 'block';
+            document.getElementById('po-text').innerText = `${valM.toLocaleString()} - ${valS.toLocaleString()}`;
+
+            originalM = getDigits(valM);
+            originalS = getDigits(valS);
+            currentM = [...originalM];
+
+            // Encontrar la primera columna con valor en el minuendo para saber dónde parar
+            startIndex = 0;
+            while (startIndex < 3 && originalM[startIndex] === 0) {
+                startIndex++;
+            }
+
+            renderInitialNumbers();
+            resetUI();
+
+            currentStepIndex = 3;
+            phase = 'BORROW_CHECK';
+            processCurrentStep();
+        }
+
+        function getDigits(num) {
+            let str = num.toString();
+            while (str.length < 4) { str = '0' + str; }
+            return [parseInt(str[0]), parseInt(str[1]), parseInt(str[2]), parseInt(str[3])];
+        }
+
+        function renderInitialNumbers() {
+            for (let i = 0; i < 4; i++) {
+                let mCol = document.getElementById(`m-${cols[i].toLowerCase()}`);
+                let sCol = document.getElementById(`s-${cols[i].toLowerCase()}`);
+                
+                // Limpiar tachados previos
+                mCol.classList.remove('crossed-out');
+                
+                // Mostrar espacios vacíos si son ceros a la izquierda
+                mCol.innerText = (i < startIndex) ? '' : originalM[i];
+                sCol.innerText = (i < startIndex && originalS[i] === 0) ? '' : originalS[i];
+            }
+        }
+
+        function resetUI() {
+            const inputs = ['b-um', 'b-c', 'b-d', 'b-u', 'r-um', 'r-c', 'r-d', 'r-u'];
+            inputs.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.value = '';
+                    el.disabled = true;
+                    el.classList.remove('correct', 'incorrect');
+                }
+            });
+            document.querySelectorAll('.cell').forEach(c => {
+                c.classList.remove('highlight-col', 'highlight-borrow');
+            });
+            document.getElementById('btn-check').style.display = 'block';
+        }
+
+        function showError(msg) {
+            const errorBox = document.getElementById('error-msg');
+            errorBox.innerText = msg;
+            errorBox.style.display = 'block';
+        }
+
+        function showFeedback(msg, isError) {
+            const fb = document.getElementById('step-explanation');
+            fb.innerText = msg;
+            fb.style.color = isError ? '#b91c1c' : '#334155';
+            fb.style.borderLeftColor = isError ? '#ef4444' : '#4f46e5';
+        }
+
+        function processCurrentStep() {
+            // Limpiar resaltados
+            document.querySelectorAll('.cell').forEach(c => c.classList.remove('highlight-col', 'highlight-borrow'));
+
+            if (currentStepIndex < startIndex) {
+                finishResta();
+                return;
+            }
+
+            let colId = cols[currentStepIndex].toLowerCase();
+
+            if (phase === 'BORROW_CHECK') {
+                if (currentM[currentStepIndex] < originalS[currentStepIndex]) {
+                    // Necesitamos pedir prestado
+                    let k = currentStepIndex - 1;
+                    while (k >= 0 && currentM[k] === 0) { k--; }
+                    
+                    requiredBorrows = {};
+                    
+                    // El que presta pierde 1
+                    currentM[k] -= 1;
+                    requiredBorrows[k] = currentM[k];
+                    
+                    // Los ceros intermedios se vuelven 9
+                    for (let j = k + 1; j < currentStepIndex; j++) {
+                        currentM[j] = 9;
+                        requiredBorrows[j] = 9;
+                    }
+                    
+                    // El que recibe suma 10
+                    currentM[currentStepIndex] += 10;
+                    requiredBorrows[currentStepIndex] = currentM[currentStepIndex];
+
+                    // Preparar UI
+                    let msg = `En las ${colNames[currentStepIndex]}, a ${currentM[currentStepIndex]-10} no le puedes quitar ${originalS[currentStepIndex]}.\n`;
+                    
+                    if (currentStepIndex - k > 1) {
+                        msg += `Como hay ceros, pides prestado desde las ${colNames[k]}.\n`;
+                    } else {
+                        msg += `Pide prestado 1 a las ${colNames[k]}.\n`;
+                    }
+                    msg += "Anota todos los nuevos valores en las casillas superiores para continuar.";
+                    
+                    showFeedback(msg, false);
+
+                    // Habilitar y resaltar inputs
+                    for (let idx in requiredBorrows) {
+                        let bId = `b-${cols[idx].toLowerCase()}`;
+                        let bEl = document.getElementById(bId);
+                        bEl.disabled = false;
+                        
+                        document.getElementById(`b-${cols[idx].toLowerCase()}-cell`).classList.add('highlight-borrow');
+                        document.getElementById(`m-${cols[idx].toLowerCase()}`).classList.add('highlight-borrow');
+                    }
+                    
+                    document.getElementById(`b-${cols[k].toLowerCase()}`).focus();
+
+                } else {
+                    // No requiere préstamo, pasamos a restar directo
+                    phase = 'SUBTRACT';
+                    processCurrentStep();
+                }
+            } 
+            else if (phase === 'SUBTRACT') {
+                // Habilitar columna actual para restar
+                document.getElementById(`m-${colId}`).classList.add('highlight-col');
+                document.getElementById(`s-${colId}`).classList.add('highlight-col');
+                document.getElementById(`r-${colId}-cell`).classList.add('highlight-col');
+                
+                let valTop = currentM[currentStepIndex];
+                let valSub = originalS[currentStepIndex];
+                
+                showFeedback(`Resta la columna de ${colNames[currentStepIndex]}:\n${valTop} - ${valSub} = ?`, false);
+                
+                let rEl = document.getElementById(`r-${colId}`);
+                rEl.disabled = false;
+                rEl.focus();
+            }
+        }
+
+        function checkCurrentStep() {
+            if (phase === 'BORROW_CHECK') {
+                let allCorrect = true;
+                for (let idx in requiredBorrows) {
+                    let el = document.getElementById(`b-${cols[idx].toLowerCase()}`);
+                    if (parseInt(el.value) === requiredBorrows[idx]) {
+                        el.classList.remove('incorrect');
+                        el.classList.add('correct');
+                    } else {
+                        el.classList.add('incorrect');
+                        allCorrect = false;
+                    }
+                }
+                
+                if (allCorrect) {
+                    // Tachar visualmente los números que se modificaron
+                    for (let idx in requiredBorrows) {
+                        let colStr = cols[idx].toLowerCase();
+                        document.getElementById(`m-${colStr}`).classList.add('crossed-out');
+                        document.getElementById(`b-${colStr}`).disabled = true;
+                    }
+                    phase = 'SUBTRACT';
+                    processCurrentStep();
+                } else {
+                    showFeedback("Algunos valores de préstamo no son correctos.\nRecuerda restar 1 al que presta y que los ceros intermedios se vuelven 9.", true);
+                }
+            } 
+            else if (phase === 'SUBTRACT') {
+                let colId = cols[currentStepIndex].toLowerCase();
+                let el = document.getElementById(`r-${colId}`);
+                let expected = currentM[currentStepIndex] - originalS[currentStepIndex];
+                
+                if (parseInt(el.value) === expected) {
+                    el.classList.remove('incorrect');
+                    el.classList.add('correct');
+                    el.disabled = true;
+                    
+                    // Avanzar a la siguiente columna
+                    currentStepIndex--;
+                    phase = 'BORROW_CHECK';
+                    processCurrentStep();
+                } else {
+                    el.classList.add('incorrect');
+                    showFeedback("La resta de esta columna es incorrecta. ¡Inténtalo de nuevo!", true);
+                }
+            }
+        }
+
+        function finishResta() {
+            document.querySelectorAll('.cell').forEach(c => c.classList.remove('highlight-col', 'highlight-borrow'));
+            showFeedback("¡Operación completada con éxito! Has dominado el algoritmo de la resta.", false);
+            document.getElementById('btn-check').style.display = 'none';
+        }
+
+        // Activación de eventos directos (Enter Key)
+        document.querySelectorAll('input').forEach(input => {
+            input.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    if (input.id === 'val-s1' || input.id === 'val-s2') {
+                        iniciarResta();
+                    } else {
+                        checkCurrentStep();
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
